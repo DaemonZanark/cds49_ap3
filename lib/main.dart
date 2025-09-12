@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mobil_cds49/screens/screen_contact/contact.dart';
 //import 'package:json_theme/json_theme.dart';
 import 'package:mobil_cds49/screens/screen_login/log_user.dart';
 import 'package:mobil_cds49/services/gestion_token/token.dart';
@@ -127,8 +128,12 @@ class _MyHomePageState extends State<MyHomePage> {
           currentBody = CodeQCM(onNavigate: afficherNouvellePage);
           break;
         case 2:
+          currentBody = Contact(onNavigate: afficherNouvellePage); // Renvoyer vers la page
+          break;
+        case 3:
           currentBody = const ParamApp();
           break;
+
         default:
           currentBody = const Center(child: Text('Page introuvable'));
       }

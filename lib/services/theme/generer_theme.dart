@@ -136,8 +136,9 @@ class GenererTheme {
   static Color parseColor(String? hexColor) {
     if (hexColor == null || hexColor.isEmpty) return Colors.black;
     hexColor = hexColor.replaceAll('#', '');
-    if (hexColor.length == 6)
+    if (hexColor.length == 6) {
       hexColor = 'FF$hexColor'; // Ajoute l’opacité si absente
+    }
     return Color(int.parse(hexColor, radix: 16));
   }
 }
