@@ -14,7 +14,6 @@ import 'package:mobil_cds49/widgets/app_bar.dart';
 import 'package:mobil_cds49/widgets/bottom_bar.dart';
 
 
-
 void main() async {
   // Lancement de l'application
   WidgetsFlutterBinding.ensureInitialized();  
@@ -128,7 +127,8 @@ class _MyHomePageState extends State<MyHomePage> {
           currentBody = CodeQCM(onNavigate: afficherNouvellePage);
           break;
         case 2:
-          currentBody = Contact(onNavigate: afficherNouvellePage); // Renvoyer vers la page
+          // Renvoyer vers la page Contact
+          currentBody = Contact(onNavigate: afficherNouvellePage);
           break;
         case 3:
           currentBody = const ParamApp();
