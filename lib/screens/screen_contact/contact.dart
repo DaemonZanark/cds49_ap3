@@ -11,8 +11,9 @@ class Contact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // TODO: implement build
-    // Numero
+
     final String cdsPhoneNumber = '+33 1 23 45 67 89';
+    final String cdsName = 'CDS49 auto-école';
 
     return Scaffold(
       body: Padding(
@@ -58,7 +59,7 @@ class Contact extends StatelessWidget {
                     leading: Icon(Icons.phone, size: 20),
                     title: Text(cdsPhoneNumber, style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
                     onTap: () {
-                      PhoneCaller.makeCall(cdsPhoneNumber);
+                      PhoneCaller.showCall(context, cdsName, cdsPhoneNumber);
                     },
                   ),
                   ListTile(
