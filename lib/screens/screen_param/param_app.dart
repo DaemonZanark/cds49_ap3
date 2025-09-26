@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:mobil_cds49/models/usr.dart';
-import 'package:mobil_cds49/services/api/gestionUsr/usr_api.dart';
+import 'package:mobil_cds49/models/user.dart';
+import 'package:mobil_cds49/services/api/gestion_user/user_api.dart';
+import 'package:mobil_cds49/services/gestion_token/token.dart';
 import 'package:mobil_cds49/services/theme/gestion_theme.dart';
 
 
@@ -15,16 +16,17 @@ class ParamApp extends StatefulWidget {
 class _ParamAppState extends State<ParamApp> {
   bool light = false; // Variable pour le thème clair
   User? userInfo;
-  bool isLoading = true;
+  bool isLoading = false;
+  final isLogin = GestionToken.isLogged();
 
   @override
   void initState() {
     super.initState();
-    _loadUserInfo();
+    loadUserInfo();
   }
 
-  Future<void> _loadUserInfo() async {
-    final info = await UsrApi.infoUser();
+  Future<void> loadUserInfo() async {
+    final info = await UserApi.infoUser();
     setState(() {
       userInfo = info;
       isLoading = false;
@@ -89,8 +91,10 @@ class _ParamAppState extends State<ParamApp> {
                                 ),
                               ),
                               SizedBox(height: 8),
-                              Text('Prénom : ${userInfo?.prenomeleve ?? "..." }'),
+                              Text('Prénom : ${userInfo?.prenomeleve ?? "..."}'),
                               Text('Nom : ${userInfo?.nomeleve ?? "..." }'),
+                              Text('Email: ${userInfo?.emaileleve ?? "..."}'),
+                              Text('Date de naissance : ${userInfo?.datenaissanceeleve ?? "..."}')
                             ],
                           ),
                   ),

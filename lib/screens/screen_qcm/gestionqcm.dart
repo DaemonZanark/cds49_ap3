@@ -34,7 +34,7 @@ class _CodeQCMState extends State<CodeQCM> {
   }
   
   // Liste des valeurs pour la dropdown de sélection du nombre de questions
-  final dropdownValues = [0, 10, 20, 30, 40];
+  final dropdownValues = [10, 20, 30, 40];
   late final List<DropdownMenuItem<int>> dropdownItems;
 
   // Initialise la liste des dropdown items à partir des valeurs définies
@@ -59,7 +59,7 @@ class _CodeQCMState extends State<CodeQCM> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Chevrollier Drivins School',
+                'Chevrollier Driving School',
                 style: TextStyle(
                   fontSize: 22,                  
                 ),

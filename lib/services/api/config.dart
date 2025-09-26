@@ -6,27 +6,34 @@
   static const String apiBaseUrlA = "http://10.0.2.2:9000"; // Adresse IP de l'API --ici accès localhost depuis un émulateur androïd
   static const String apiBaseUrlC = "http://localhost:9000"; // Adresse IP de l'API --ici accès localhost depuis un navigateur web
 }*/
-
+import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show rootBundle;
 
 class AppConfig {
-  static final String apiBaseUrl = _resolveApiUrl();
-  static const String appVersion = String.fromEnvironment('APP_VERSION');
+  static late String apiBaseUrl;
+  static late String appVersion;
 
-  static String _resolveApiUrl() {
+  static Future<void> load() async {
+    //CHANGER ICI POUR PASSER EN PRODUCTION
+    // final jsonString = await rootBundle.loadString('assets/env.prod.json');
+    final jsonString = await rootBundle.loadString('env.prod.json');
+    final Map<String, dynamic> config = jsonDecode(jsonString);
+
     if (kIsWeb) {
-      return const String.fromEnvironment('API_URL_WEB');
+      apiBaseUrl = config['API_URL_WEB'];
     } else if (Platform.isAndroid) {
-      return const String.fromEnvironment('API_URL_ANDROID');
+      apiBaseUrl = config['API_URL_ANDROID'];
     } else if (Platform.isIOS) {
-      return const String.fromEnvironment('API_URL_IOS');
+      apiBaseUrl = config['API_URL_IOS'];
     } else {
-      // Fallback pour d'autres plateformes (Windows, macOS, etc.)
-      return const String.fromEnvironment(
-        'API_URL_WEB',
-        defaultValue: 'https://frontap3.dombtsig.local',
-      );
+      apiBaseUrl = config['API_URL_WEB'];
     }
+
+
+    appVersion = config['APP_VERSION'] ?? '1.0.0';
   }
+
 }
+

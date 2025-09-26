@@ -12,6 +12,7 @@ import 'package:mobil_cds49/screens/screen_param/param_app.dart';
 import 'package:mobil_cds49/screens/screen_qcm/gestionqcm.dart';
 import 'package:mobil_cds49/widgets/app_bar.dart';
 import 'package:mobil_cds49/widgets/bottom_bar.dart';
+import 'services/api/config.dart';
 
 
 void main() async {
@@ -20,6 +21,7 @@ void main() async {
   // Masquer la barre de statut (Enlève l'heure, la batterie, etc...) 
   // Plein écran
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  await AppConfig.load();
   // Chargement des thèmes avant de lancer l'application  
   // await <Methode pour consulter le thème préféré de l'utilisateur>; 
   // pour éviter les erreurs de thème non chargé
@@ -116,6 +118,7 @@ class _MyHomePageState extends State<MyHomePage> {
         return;
       }
     }
+
   // Mise à jour du corps de la page
     setState(() {
       currentPageIndex = index;
@@ -161,6 +164,7 @@ class _MyHomePageState extends State<MyHomePage> {
                   onPressed: () {
                     GestionToken.logout();
                     setState(() {});
+                    currentBody = Accueil(onNavigate: afficherNouvellePage);
                   },
                 ); 
               }

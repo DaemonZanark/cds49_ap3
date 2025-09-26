@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobil_cds49/main.dart';
-import 'package:mobil_cds49/services/api/gestionUsr/usr_api.dart';
+import 'package:mobil_cds49/services/api/gestion_user/user_api.dart';
 
 // Ecran de connexion pour les utilisateurs
 class LoginUtilisateur extends StatefulWidget {
@@ -20,15 +20,18 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
     String password = passwordController.text;
 
     if (email.isNotEmpty && password.isNotEmpty) {
-      final result = await UsrApi().loginUser(email, password);
+      final result = await UserApi().loginUser(email, password);
+      final infoUser = await UserApi.infoUser();
+
       // Vérifie que le widget est toujours actif avant d'utiliser context (Bonne pratique pour éviter les erreurs de contexte)
       if (!mounted) return;
 
       if (result != null && result['user'] != null) {
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Connexion réussie ! Bienvenue ${result['user']['nomeleve']}',
+              'Connexion réussie ! Bienvenue ${infoUser?.nomeleve}',
             ),
           ), // Affiche un message de succès
         );

@@ -3,7 +3,7 @@ import 'package:mobil_cds49/models/questionavecreponse.dart';
 import 'package:mobil_cds49/models/reponse.dart';
 import 'package:mobil_cds49/screens/screen_qcm/gestionscore.dart';
 import 'package:mobil_cds49/screens/screen_qcm/modelaffichagequestion.dart';
-import 'package:mobil_cds49/services/api/gestionQuestion/question_api.dart';
+import 'package:mobil_cds49/services/api/gestion_question/question_api.dart';
 
 //Gestion de l'affichage du QCM
 

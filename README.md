@@ -22,7 +22,6 @@ En cas d'erreur, vérifier le bon fonctionnement de Flutter sur votre poste vous
 ## Technologies 
 - [Flutter](https://flutter.dev/)
 - [Dart](https://dart.dev/)
-  
 ## Packages utilisés 
 - [json_theme](https://pub.dev/packages/json_theme) Thème via fichier Json
 - [http](https://pub.dev/packages/http) Requête Http pour l'accès API

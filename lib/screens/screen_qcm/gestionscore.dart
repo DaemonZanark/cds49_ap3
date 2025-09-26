@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobil_cds49/main.dart';
-import 'package:mobil_cds49/services/api/gestionScore/score_api.dart';
+import 'package:mobil_cds49/services/api/gestion_score/score_api.dart';
 
 // Ecran affichant le score de l'utilisateur après un QCM
 
