@@ -5,7 +5,6 @@ class AppBarPrincipal extends StatefulWidget implements PreferredSizeWidget {
   final List<Widget> actions;
   const AppBarPrincipal({super.key, this.actions = const []});
   @override
-
   State<AppBarPrincipal> createState() => _AppBarPrincipalState();
   @override
   // Gestion de la taille préférée de l'AppBar

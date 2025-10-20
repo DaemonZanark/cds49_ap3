@@ -10,8 +10,15 @@ import 'package:mobil_cds49/services/api/gestion_question/question_api.dart';
 class AffichageQCM extends StatefulWidget {
   final void Function(Widget)? onNavigate;
   final int nbQuestions;
-  final String categorieQuestion;
-  const AffichageQCM({super.key, required this.nbQuestions, required this.categorieQuestion,this.onNavigate });
+  final int? categorieId;
+
+  const AffichageQCM(
+      {
+        super.key,
+        required this.nbQuestions,
+        required this.categorieId,
+        required this.onNavigate
+      });
 
   @override
   State<AffichageQCM> createState() => _AffichageQCM();
@@ -27,7 +34,7 @@ class _AffichageQCM extends State<AffichageQCM> {
   @override
   void initState() {
     super.initState();    
-    _futureQuestions = QuestionApi().getQuestion(widget.nbQuestions, widget.categorieQuestion); 
+    _futureQuestions = QuestionApi().getQuestion(widget.nbQuestions, widget.categorieId);
   }
 
   // Charge la prochaine question et vérifie les réponses sélectionnées
