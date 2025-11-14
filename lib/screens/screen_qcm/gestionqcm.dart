@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import 'package:mobil_cds49/models/question.dart';
 import 'package:mobil_cds49/screens/screen_qcm/affichageqcm.dart';
 import 'package:mobil_cds49/services/api/gestion_categorie/categorie_api.dart';
-import 'package:mobil_cds49/services/api/gestion_question/question_api.dart';
-
 import '../../models/categorie.dart';
 
 

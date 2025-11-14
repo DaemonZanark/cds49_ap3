@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'; // Ajout de cette import
 import 'package:mobil_cds49/screens/screen_contact/contact.dart';
 //import 'package:json_theme/json_theme.dart';
 import 'package:mobil_cds49/screens/screen_login/log_user.dart';
@@ -75,6 +76,16 @@ class MyApp extends StatelessWidget {
       darkTheme: darkTheme,
       // Application du thème en fonction du mode
       themeMode: themeMode,
+      // Ajout des localisations pour DatePicker
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [
+        Locale('en', ''), // Anglais
+        Locale('fr', ''), // Français
+      ],
       home: const MyHomePage(title: 'CDS 49'),          
         );
     },

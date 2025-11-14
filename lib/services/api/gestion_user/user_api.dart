@@ -1,5 +1,5 @@
+
 import 'dart:convert';
-//import 'dart:nativewrappers/_internal/vm/lib/ffi_allocation_patch.dart';
 import 'package:http/http.dart' as http;
 import 'package:mobil_cds49/models/user.dart';
 import 'package:mobil_cds49/services/api/config.dart';
@@ -60,6 +60,28 @@ Future<Map<String, dynamic>?> loginUser(String mail,String paswd) async {
       default:
         return null;
     }
+    return null; // Ajout d'un return null pour satisfaire l'analyseur statique
+  }
+
+  // Permet d'inscrire un nouvel utilisateur
+  Future<Map<String, dynamic>?> inscription(String nom, String prenom, String email, String motDePasse,String dateNaissance, String? numTelephone) async {
+    final response = await http.post(
+      Uri.parse('${AppConfig.apiBaseUrl}/api/inscription'),
+      headers: <String, String>{
+        'Content-Type': 'application/json; charset=UTF-8',
+      },
+      body: jsonEncode(<String, String?>{
+        'nom': nom,
+        'prenom': prenom,
+        'email': email,
+        'motdepasse': motDePasse,
+        'datenaissance': dateNaissance,
+        'numtelephone': numTelephone,
+      }),
+    );
+
+
+    return jsonDecode(response.body);
   }
 
 
@@ -81,7 +103,6 @@ Future<Map<String, dynamic>?> loginUser(String mail,String paswd) async {
     );
       if (response.statusCode == 200) {
         // Récupération des données utilisateur
-        //final jsonBody = jsonDecode(response.body);
         final jsonBody = jsonDecode(response.body);
         final userJson = jsonBody['data']['user'];
 

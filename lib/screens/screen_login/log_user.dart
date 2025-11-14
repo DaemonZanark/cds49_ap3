@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:mobil_cds49/main.dart';
 import 'package:mobil_cds49/services/api/gestion_user/user_api.dart';
+import '../signup/signup_screen.dart';
 
 // Ecran de connexion pour les utilisateurs
 class LoginUtilisateur extends StatefulWidget {
@@ -42,13 +44,27 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
       } else {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Échec de connexion')));
+        ).showSnackBar(SnackBar(content: Text(result?['message'] ?? 'Échec de connexion')));
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Veuillez remplir tous les champs')),
       );
     }
+  }
+
+  void _navigateToSignup() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => SignupScreen(
+          onSignupSuccess: () {
+            // Revenir à l'écran de connexion après une inscription réussie
+            Navigator.pop(context); 
+          },
+        ),
+      ),
+    );
   }
 
   @override
@@ -93,6 +109,11 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
             ),
             SizedBox(height: 20),
             ElevatedButton(onPressed: _login, child: Text('Se connecter')),
+            SizedBox(height: 10),
+            TextButton(
+              onPressed: _navigateToSignup,
+              child: Text("Pas encore de compte ? S'inscrire"),
+            )
           ],
         ),
       ),

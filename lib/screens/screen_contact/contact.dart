@@ -16,12 +16,12 @@ class Contact extends StatelessWidget {
     final String cdsName = 'CDS49 auto-école';
 
     final List<Map<String, String>> horraireSemaine = [
-      {'jour': 'Lundi', 'hours': '9:00 - 18:00'},
-      {'jour': 'Mardi', 'hours': '9:00 - 18:00'},
-      {'jour': 'Mercredi', 'hours': '9:00 - 18:00'},
-      {'jour': 'Jeudi', 'hours': '9:00 - 18:00'},
-      {'jour': 'Vendredi', 'hours': '9:00 - 20:00'},
-      {'jour': 'Samedi', 'hours': '10:00 - 16:00'},
+      {'jour': 'Lundi', 'hours': '9:00 - 12:10 | 14:00 - 18:00'},
+      {'jour': 'Mardi', 'hours': '9:00 - 12:10 | 14:00 - 18:00'},
+      {'jour': 'Mercredi', 'hours': '9:00 - 12:10 | 14:00 - 18:00'},
+      {'jour': 'Jeudi', 'hours': '9:00 - 12:10 | 14:00 - 18:00'},
+      {'jour': 'Vendredi', 'hours': '9:00 - 12:10 | 14:00 - 20:00'},
+      {'jour': 'Samedi', 'hours': '10:00 - 13:00'},
       {'jour': 'Dimanche', 'hours': 'Fermé'},
     ];
 
@@ -81,27 +81,31 @@ class Contact extends StatelessWidget {
                     title: Text("cds49.fr", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
                   ),
 
-                  ListTile(
-                    leading: Icon(Icons.schedule, size: 20,),
-                    title: Text("Lundi 08 - 19H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
-                  ),
-                  ListTile(
-                    title: Text("Mardi 08 - 19H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
-                  ),
-                  ListTile(
-                    title: Text("Mercredi 08 - 19H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
-                  ),
-                  ListTile(
-                    title: Text("Jeudi 08 - 19H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
-                  ),
-                  ListTile(
-                    title: Text("Vendredi 08 - 20H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
-                  ),
-                  ListTile(
-                    title: Text("Samedi 08 - 17H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
-                  ),
-                  ListTile(
-                    title: Text("Dimanche 08 - 12H", style: TextStyle(fontWeight: FontWeight.normal, fontSize: 15)),
+                  DataTable(
+                    columns: const <DataColumn>[
+                      DataColumn(
+                        label: Text(
+                          'Jour',
+                          style: TextStyle(fontStyle: FontStyle.italic),
+                        ),
+                      ),
+                      DataColumn(
+                        label: Text(
+                          'Horaires',
+                          style: TextStyle(fontStyle: FontStyle.italic),
+                        ),
+                      ),
+                    ],
+                    rows: horraireSemaine
+                        .map(
+                          (horaire) => DataRow(
+                        cells: <DataCell>[
+                          DataCell(Text(horaire['jour']!)),
+                          DataCell(Text(horaire['hours']!)),
+                        ],
+                      ),
+                    )
+                        .toList(),
                   ),
                 ],
               )

@@ -64,9 +64,8 @@ class _QuestionWidgetState extends State<QuestionWidget> {
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          // Affichage de l'image de la question | Non testé
           Image.network(
-            'https://${AppConfig.apiBaseUrl}/public/images/${question.image}',
+            '${AppConfig.apiBaseUrl}/public/images/${question.image}',
             height: 150,
             errorBuilder: (context, error, stackTrace) {
               return const Text("Image non disponible");
