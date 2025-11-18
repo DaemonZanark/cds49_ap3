@@ -7,7 +7,9 @@ import 'package:mobil_cds49/services/api/gestion_score/score_api.dart';
 class GestionScore extends StatefulWidget {
   final int nbQuestionsTotal;
   final int scoreRealise;
-  const GestionScore({super.key, required this.nbQuestionsTotal, required this.scoreRealise});
+  final int? categorieId; // Ajout de categorieId
+
+  const GestionScore({super.key, required this.nbQuestionsTotal, required this.scoreRealise, this.categorieId});
 
   @override
   State<GestionScore> createState() => _GestionScoreState();
@@ -20,6 +22,7 @@ void _envoyerScoreEtNaviguer() async {
   final statusCode = await ScoreApi.envoyerScore(
     widget.scoreRealise,
     widget.nbQuestionsTotal,
+    widget.categorieId, // Passage de categorieId
   );
 
  // Vérifie si le widget est monté avant de naviguer 

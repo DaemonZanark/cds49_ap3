@@ -18,6 +18,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _prenomController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordConfirmation = TextEditingController();
   final _dateNaissanceController = TextEditingController();
   final _numTelephoneController = TextEditingController();
   DateTime? _selectedDate;
@@ -29,6 +30,7 @@ class _SignupScreenState extends State<SignupScreen> {
     _prenomController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _passwordConfirmation.dispose();
     _dateNaissanceController.dispose();
     _numTelephoneController.dispose();
     super.dispose();
@@ -128,6 +130,13 @@ class _SignupScreenState extends State<SignupScreen> {
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'Mot de passe', border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock)),
                 validator: (value) => value!.length < 6 ? 'Le mot de passe doit contenir au moins 6 caractères' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _passwordConfirmation,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'Confirmer le mot de passe', border: OutlineInputBorder(), prefixIcon: Icon(Icons.lock)),
+                validator: (value) => value != _passwordController.text ? 'Les mots de passe ne correspondent pas' : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
