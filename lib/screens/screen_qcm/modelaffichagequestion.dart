@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobil_cds49/models/questionavecreponse.dart';
 import 'package:mobil_cds49/models/reponse.dart';
 import 'package:mobil_cds49/services/api/config.dart';
-import 'package:cached_network_image/cached_network_image.dart'; // NOUVEAU : Import pour la mise en cache des images
-
-// Affiche une question avec ses réponses
+import 'package:cached_network_image/cached_network_image.dart';
 
 class QuestionWidget extends StatefulWidget {
   final QuestionAvecReponses questionData;
@@ -31,8 +29,6 @@ class _QuestionWidgetState extends State<QuestionWidget> {
     _selections = List.generate(widget.questionData.reponses.length, (_) => false);
   }
   
-
-  // Récupère les réponses cochées
   List<Reponse> getReponsesSelect() {
     final reponses = widget.questionData.reponses;
     return List.generate(reponses.length, (index) {
@@ -42,7 +38,6 @@ class _QuestionWidgetState extends State<QuestionWidget> {
   }
 
   @override
-  // Met à jour les cases à cocher si la question change (RAZ des sélections)
   void didUpdateWidget(covariant QuestionWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.questionData != widget.questionData) {
@@ -50,52 +45,86 @@ class _QuestionWidgetState extends State<QuestionWidget> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
     final question = widget.questionData.question;
     final reponses = widget.questionData.reponses;
     
+    // NOUVEAU : Récupération des dimensions de l'écran POUR L'IMAGE UNIQUEMENT
+    final screenSize = MediaQuery.of(context).size;
+    final double imageHeight = screenSize.height * 0.3; // 30% de la hauteur de l'écran
+
     return Padding(
       padding: const EdgeInsets.all(16.0),
       child: Column(
         children: [
           Text(
             question.libelle,
+            textAlign: TextAlign.center,
+            // CORRIGÉ : Retour à une taille de police fixe
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          // NOUVEAU : Utilisation de CachedNetworkImage pour la mise en cache et le placeholder
+          // Image avec une taille adaptative
           CachedNetworkImage(
             imageUrl: '${AppConfig.apiBaseUrl}/public/images/${question.image}',
-            height: 150,
-            fit: BoxFit.contain, // Ajuste l'image pour qu'elle tienne dans l'espace alloué
-            placeholder: (context, url) => const Center(child: CircularProgressIndicator()), // Affiche un indicateur de chargement
-            errorWidget: (context, url, error) => const Text("Image non disponible"), // Gère les erreurs de chargement
+            height: imageHeight, // Utilise la hauteur dynamique
+            fit: BoxFit.contain,
+            placeholder: (context, url) => Container(
+              height: imageHeight,
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+            errorWidget: (context, url, error) => Container(
+              height: imageHeight,
+              child: const Center(child: Text("Image non disponible")),
+            ),
           ),
           const SizedBox(height: 24),
           Expanded(
             child: ListView.builder(
               itemCount: reponses.length,
               itemBuilder: (context, index) {
-                return CheckboxListTile(
-                  title: Text(reponses[index].libelle),
-                  value: _selections[index],
-                  onChanged: (bool? selected) {
-                    setState(() {
-                      _selections[index] = selected ?? false;
-                    });
-                  },
+                final isSelected = _selections[index];
+                return Card(
+                  elevation: isSelected ? 6 : 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(
+                      color: isSelected ? Theme.of(context).primaryColor : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                  margin: const EdgeInsets.symmetric(vertical: 6.0),
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
+                    leading: Icon(
+                      isSelected ? Icons.check_box : Icons.check_box_outline_blank,
+                      color: isSelected ? Theme.of(context).primaryColor : Colors.grey,
+                    ),
+                    // CORRIGÉ : Retour à une taille de police fixe pour les réponses
+                    title: Text(reponses[index].libelle, style: const TextStyle(fontSize: 16)),
+                    onTap: () {
+                      setState(() {
+                        _selections[index] = !_selections[index];
+                      });
+                    },
+                  ),
                 );
               },
             ),
           ),
+          const SizedBox(height: 16),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 15),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+              textStyle: const TextStyle(fontSize: 18),
+            ),
             onPressed: () {
                   final reponsesCochees = getReponsesSelect();
                   widget.onNextWithReponses(reponsesCochees);
                 },
-            child: const Text("Question suivante"),
+            child: const Text("Valider"),
           ),
         ],
       ),

@@ -1,11 +1,10 @@
 import 'dart:convert';
-import 'package:flutter/material.dart'; // NOUVEAU : Import pour ChangeNotifier
+import 'package:flutter/material.dart'; 
 import 'package:http/http.dart' as http;
 import 'package:mobil_cds49/models/user.dart';
 import 'package:mobil_cds49/services/api/config.dart';
 import 'package:mobil_cds49/services/gestion_token/token.dart';
 
-// NOUVEAU : Classe pour gérer l'état de l'utilisateur et notifier les changements
 class UserNotifier extends ChangeNotifier {
   User? _user; 
   bool _isLoading = false;
@@ -20,7 +19,6 @@ class UserNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
-  // Charge les informations de l'utilisateur
   Future<void> loadUser() async {
     _isLoading = true;
     _errorMessage = null;
@@ -29,7 +27,7 @@ class UserNotifier extends ChangeNotifier {
     try {
       final token = await GestionToken.getToken();
       if (token == null || token.isEmpty) {
-        _user = null; // Pas de token, pas d'utilisateur
+        _user = null;
         setErrorMessage("Veuillez vous connecter.");
         return;
       }
@@ -47,7 +45,6 @@ class UserNotifier extends ChangeNotifier {
     }
   }
 
-  // NOUVEAU : Méthode pour vider l'utilisateur (à la déconnexion)
   void clearUser() {
     _user = null;
     _errorMessage = null;
@@ -73,7 +70,6 @@ class UserApi {
         final data = jsonDecode(response.body);
         if (data['status'] == "success") {
           await GestionToken.saveToken(data['data']['token']);
-          // NOUVEAU : Sauvegarde directement l'ideleve lors de la connexion
           if (data['data']['user'] != null && data['data']['user']['ideleve'] != null) {
             await GestionToken.saveUserId(data['data']['user']['ideleve']);
           }
@@ -114,9 +110,6 @@ class UserApi {
     return jsonDecode(response.body);
   }
 
-  // Permet de récupérer les informations de l'utilisateur connecté
-  // NOUVEAU : La méthode infoUser() ne dépend plus de getUserIdFromToken() ici,
-  // car UserNotifier gérera la logique de l'utilisateur connecté.
   static Future<User?> infoUser() async {
     final token = await GestionToken.getToken();
     if (token == null || token.isEmpty) {
@@ -137,7 +130,6 @@ class UserApi {
         final userJson = jsonBody['data']['user'];
         return User.fromJson(userJson);
       } else if (response.statusCode == 401) {
-        // Si non autorisé, l'utilisateur a peut-être un token expiré. Déconnexion.
         await GestionToken.logout();
         return null;
       }
@@ -146,5 +138,57 @@ class UserApi {
       return null; 
     }
     return null;
+  }
+
+  // Récupère la prochaine leçon de l'utilisateur
+  static Future<DateTime?> getProchaineLecon() async {
+    final allLessons = await getAllLessons();
+    if (allLessons.isEmpty) return null;
+
+    final maintenant = DateTime.now();
+    for (var dateLecon in allLessons) {
+      if (dateLecon.isAfter(maintenant)) {
+        return dateLecon;
+      }
+    }
+    return null; // Pas de leçon future trouvée
+  }
+
+  // NOUVEAU : Récupère TOUTES les leçons de l'utilisateur
+  static Future<List<DateTime>> getAllLessons() async {
+    final token = await GestionToken.getToken();
+    if (token == null || token.isEmpty) {
+      return [];
+    }
+
+    final url = Uri.parse('${AppConfig.apiBaseUrl}/api/date-lesson');
+    
+    try {
+      final response = await http.get(
+        url,
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        final jsonBody = jsonDecode(response.body);
+        final List<dynamic>? dates = jsonBody['data']?['heuredebut'];
+
+        if (dates == null || dates.isEmpty) {
+          return [];
+        }
+
+        List<DateTime> lessonDates = [];
+        for (var dateStr in dates) {
+          try {
+            lessonDates.add(DateTime.parse(dateStr as String));
+          } catch (_) {}
+        }
+        lessonDates.sort(); // Trie les dates
+        return lessonDates;
+      }
+    } catch (e) {
+      print("Erreur lors de la récupération des dates de leçons: $e");
+    }
+    return [];
   }
 }

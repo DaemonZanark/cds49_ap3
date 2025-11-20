@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 import 'package:mobil_cds49/models/categorie.dart';
 import 'package:mobil_cds49/services/api/gestion_categorie/categorie_api.dart';
 import 'package:mobil_cds49/services/api/gestion_score/score_api.dart';
@@ -26,7 +27,7 @@ class ScoreNotifier extends ChangeNotifier {
 
   Future<void> loadAndSyncData(int userId) async {
     _isLoading = true;
-    _errorMessage = null; 
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -55,7 +56,7 @@ class ScoreNotifier extends ChangeNotifier {
 
   Future<void> loadLocalScores(int userId) async {
     _isLoading = true;
-    _errorMessage = null; 
+    _errorMessage = null;
     notifyListeners();
     try {
       _scores = await DatabaseService.instance.getScores(userId);
@@ -70,7 +71,7 @@ class ScoreNotifier extends ChangeNotifier {
 
   Future<void> deleteScores(int userId) async {
     _isLoading = true;
-    _errorMessage = null; 
+    _errorMessage = null;
     notifyListeners();
     try {
       await DatabaseService.instance.deleteScoresForUser(userId);
@@ -165,7 +166,7 @@ class _ScoreState extends State<Score> {
     );
 
     if (confirmed == true && mounted) {
-      await _scoreNotifier.deleteScores(_currentUserId!); 
+      await _scoreNotifier.deleteScores(_currentUserId!);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Tous VOS scores locaux ont été supprimés.')),
       );
@@ -174,9 +175,10 @@ class _ScoreState extends State<Score> {
 
   @override
   Widget build(BuildContext context) {
+    // CORRIGÉ : Le Scaffold et l'AppBar sont restaurés
     return Scaffold(
       appBar: AppBar(
-        title: const Text("Mes Scores"),
+        title: const Text("Mes Performances"),
         actions: [
           IconButton(
             icon: const Icon(Icons.delete_forever),
@@ -199,7 +201,23 @@ class _ScoreState extends State<Score> {
       body: Consumer<ScoreNotifier>(
         builder: (context, scoreNotifier, child) {
           if (scoreNotifier.isLoading && scoreNotifier.scores.isEmpty && scoreNotifier.errorMessage == null) {
-            return const Center(child: CircularProgressIndicator());
+            return Shimmer.fromColors(
+              baseColor: Colors.grey[300]!,
+              highlightColor: Colors.grey[100]!,
+              child: ListView.builder(
+                itemCount: 6,
+                itemBuilder: (_, __) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  child: Card(
+                    child: ListTile(
+                      leading: const CircleAvatar(backgroundColor: Colors.white),
+                      title: Container(width: double.infinity, height: 16.0, color: Colors.white),
+                      subtitle: Container(width: double.infinity, height: 12.0, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+            );
           } else if (scoreNotifier.errorMessage != null) {
             return Center(child: Text("Erreur: ${scoreNotifier.errorMessage}", textAlign: TextAlign.center));
           } else if (scoreNotifier.scores.isEmpty) {
@@ -234,16 +252,36 @@ class _ScoreState extends State<Score> {
             return RefreshIndicator(
               onRefresh: () async {
                 if (_currentUserId != null) {
-                  await scoreNotifier.loadAndSyncData(_currentUserId!); 
+                  await scoreNotifier.loadAndSyncData(_currentUserId!);
                 }
               },
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: Text(
-                      'Score Moyen: ${averageScoreOutOf40.toStringAsFixed(2)} / 40',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  Card(
+                    margin: const EdgeInsets.all(12.0),
+                    elevation: 5,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.bar_chart, color: Theme.of(context).primaryColor, size: 40),
+                          const SizedBox(width: 15),
+                          Column(
+                            children: [
+                              Text(
+                                'Score Moyen',
+                                style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+                              ),
+                              Text(
+                                '${averageScoreOutOf40.toStringAsFixed(1)} / 40',
+                                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Expanded(
@@ -251,20 +289,26 @@ class _ScoreState extends State<Score> {
                       itemCount: scores.length,
                       itemBuilder: (context, index) {
                         final score = scores[index];
-                        final isTopThree = topThreeScores.contains(score);
-                        
+                        final rank = scores.indexOf(score);
+                        final isTopThree = rank < 3;
+
                         String subtitleText = 'Date: ${DateFormat('dd/MM/yyyy HH:mm').format(score.date.toLocal())}';
                         if (score.libelleCategorie != null) {
                           subtitleText += '\nCatégorie: ${score.libelleCategorie}';
                         }
 
                         return Card(
-                          color: isTopThree ? Colors.green.shade100 : null,
-                          elevation: isTopThree ? 4 : 1,
-                          margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          color: isTopThree ? Colors.green.shade50 : null,
+                          elevation: isTopThree ? 4 : 2,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           child: ListTile(
                             leading: isTopThree
-                                ? const Icon(Icons.star, color: Colors.amber)
+                                ? Icon(
+                                    Icons.emoji_events,
+                                    color: rank == 0 ? Colors.amber : (rank == 1 ? Colors.grey[400] : Colors.brown[300]),
+                                    size: 40,
+                                  )
                                 : CircleAvatar(child: Text('${score.score}')),
                             title: Text(
                               'Score: ${score.score}/${score.nbQuestions}',

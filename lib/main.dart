@@ -15,9 +15,10 @@ import 'package:mobil_cds49/screens/screen_qcm/gestionqcm.dart';
 import 'package:mobil_cds49/widgets/app_bar.dart';
 import 'package:mobil_cds49/widgets/bottom_bar.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'dart:io'show Platform;
+import 'dart:io' show Platform;
 import 'services/api/config.dart';
-import 'services/api/gestion_user/user_api.dart'; // NOUVEAU : Import pour UserNotifier
+import 'services/api/gestion_user/user_api.dart';
+import 'models/user.dart';
 
 
 void main() async {
@@ -51,11 +52,10 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // NOUVEAU : Utilise MultiProvider pour fournir ScoreNotifier et UserNotifier
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (context) => ScoreNotifier()),
-        ChangeNotifierProvider(create: (context) => UserNotifier()), // NOUVEAU : Fournit le UserNotifier
+        ChangeNotifierProvider(create: (context) => UserNotifier()),
       ],
       child: ValueListenableBuilder<ThemeMode>(
         valueListenable: themeController,
@@ -99,7 +99,6 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     currentBody = Accueil(onNavigate: afficherNouvellePage);
-    // NOUVEAU : Charge les informations utilisateur au démarrage de l'application
     Provider.of<UserNotifier>(context, listen: false).loadUser();
   }
 
@@ -153,26 +152,57 @@ class _MyHomePageState extends State<MyHomePage> {
             future: GestionToken.isLogged(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return Container();
+                return const SizedBox(width: 48);
               }
               if (snapshot.data == true) {
-                return IconButton(
-                  icon: const Icon(Icons.logout),
-                  onPressed: () {
-                    GestionToken.logout();
-                    // NOUVEAU : Vide les infos utilisateur après déconnexion
-                    Provider.of<UserNotifier>(context, listen: false).clearUser(); 
-                    _onDestinationSelected(0); 
-                    setState(() {});
+                return Consumer<UserNotifier>(
+                  builder: (context, userNotifier, child) {
+                    final user = userNotifier.user;
+                    String initials = user?.prenomeleve?.substring(0, 1) ?? '';
+                    initials += user?.nomeleve?.substring(0, 1) ?? '';
+                    
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: PopupMenuButton(
+                        itemBuilder: (context) => [
+                          const PopupMenuItem(
+                            value: 'logout',
+                            child: Text('Déconnexion'),
+                          ),
+                        ],
+                        onSelected: (value) {
+                          if (value == 'logout') {
+                            GestionToken.logout();
+                            Provider.of<UserNotifier>(context, listen: false).clearUser(); 
+                            _onDestinationSelected(0); 
+                            setState(() {});
+                          }
+                        },
+                        // CORRIGÉ : Le child est maintenant un Row avec l'avatar et une icône
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: Theme.of(context).primaryColor,
+                              child: Text(
+                                initials.isNotEmpty ? initials.toUpperCase() : '?',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                            const Icon(Icons.arrow_drop_down, color: Colors.white),
+                          ],
+                        ),
+                      ),
+                    );
                   },
                 );
               }
               return IconButton(
-                icon: const Icon(Icons.perm_identity),
+                icon: const Icon(Icons.login),
+                tooltip: 'Se connecter',
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => LoginUtilisateur()),
+                    MaterialPageRoute(builder: (context) => const LoginUtilisateur()),
                   );
                 },
               );

@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart'; // NOUVEAU : Import pour Provider
+import 'package:mobil_cds49/main.dart';
+import 'package:mobil_cds49/screens/screen_login/log_user.dart';
+import 'package:provider/provider.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:mobil_cds49/models/user.dart';
-import 'package:mobil_cds49/services/api/gestion_user/user_api.dart'; // NOUVEAU : Import pour UserNotifier
+import 'package:mobil_cds49/services/api/gestion_user/user_api.dart';
+import 'package:mobil_cds49/services/api/gestion_categorie/categorie_api.dart'; // NOUVEAU
+import 'package:mobil_cds49/services/gestion_token/token.dart';
 import 'package:mobil_cds49/services/theme/gestion_theme.dart';
+import 'package:mobil_cds49/services/pdf_generator.dart';
+import 'package:mobil_cds49/services/database_service.dart';
 
 
 class ParamApp extends StatefulWidget {
@@ -13,114 +20,188 @@ class ParamApp extends StatefulWidget {
 }
 
 class _ParamAppState extends State<ParamApp> {
-  bool light = false;
-  
+  String _appVersion = '';
+  bool _isGeneratingPdf = false;
+
   @override
   void initState() {
     super.initState();
-    // NOUVEAU : Charger l'utilisateur via le notifier au cas où il ne l'aurait pas été
-    // ou pour rafraîchir si nécessaire (ex: après une longue période d'inactivité)
     Provider.of<UserNotifier>(context, listen: false).loadUser();
+    _initPackageInfo();
+  }
+
+  Future<void> _initPackageInfo() async {
+    final info = await PackageInfo.fromPlatform();
+    setState(() {
+      _appVersion = 'Version ${info.version} (${info.buildNumber})';
+    });
+  }
+
+  Future<void> _generateAndShowPdf() async {
+    setState(() {
+      _isGeneratingPdf = true;
+    });
+
+    try {
+      final user = Provider.of<UserNotifier>(context, listen: false).user;
+      if (user == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Veuillez vous connecter pour générer le rapport.')));
+        return;
+      }
+
+      // 1. Récupérer toutes les données nécessaires
+      final scores = await DatabaseService.instance.getScores(user.ideleve);
+      final lessons = await UserApi.getAllLessons();
+      final categories = await CategorieApi().getCategorie(); // NOUVEAU
+
+      // 2. Passer TOUTES les données au générateur de PDF
+      await PdfGenerator.generateAndShowPdf(user, scores, lessons, categories);
+
+    } catch (e) {
+      print("Erreur lors de la génération du PDF: $e");
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Erreur lors de la génération du PDF.')));
+    } finally {
+      setState(() {
+        _isGeneratingPdf = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: double.infinity,
+    final bool isDarkMode = Theme.of(context).brightness == Brightness.dark;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16.0),
       child: Column(
-        children: <Widget>[          
-          Expanded(
-            child: ListView(
-              children: [ 
-                 Card(
-                  margin: const EdgeInsets.all(12),
-                  child: 
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                        Text(light ? 'Passer en mode clair' : 'Passer en mode sombre',
-                        style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),),
-                        const SizedBox(height: 8),
-                        Center(
-                          child : Switch(
-                            value: light, 
-                            onChanged: (bool value) {
-                              setState(() {
-                                light = value;
-                              });
-                              themeController.toggleTheme();
-                            },
-                          ),
-                        ),
-                    ],
-                    ),
-                  ),
-                ),      
-                // NOUVEAU : Utilisation de Consumer pour écouter UserNotifier
-                Consumer<UserNotifier>(
-                  builder: (context, userNotifier, child) {
-                    if (userNotifier.isLoading) {
-                      return const Card(
-                        margin: EdgeInsets.all(12),
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
-                      );
-                    } else if (userNotifier.errorMessage != null) {
-                      return Card(
-                        margin: const EdgeInsets.all(12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text("Erreur: ${userNotifier.errorMessage}", style: const TextStyle(color: Colors.red)),
-                        ),
-                      );
-                    } else if (userNotifier.user == null) {
-                      return const Card(
-                        margin: EdgeInsets.all(12),
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text("Non connecté. Veuillez vous connecter pour voir vos informations."),
-                        ),
-                      );
-                    } else {
-                      final User userInfo = userNotifier.user!;
-                      return Card(
-                        margin: const EdgeInsets.all(12),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Informations utilisateur',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text('Prénom : ${userInfo.prenomeleve ?? "Non renseigné"}'),
-                                Text('Nom : ${userInfo.nomeleve ?? "Non renseigné" }'),
-                                Text('Email: ${userInfo.emaileleve ?? "Non renseigné"}'),
-                                Text('Date de naissance : ${userInfo.datenaissanceeleve ?? "Non renseigné"}')
-                              ],
-                            ),
-                        ),
-                      );
-                    }
-                  },
-                ),           
-              ],
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const Text('Apparence', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey)),
+          Card(
+            elevation: 4,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            child: ListTile(
+              leading: const Icon(Icons.brightness_6_outlined),
+              title: const Text('Mode Sombre'),
+              trailing: Switch(
+                value: isDarkMode,
+                onChanged: (bool value) {
+                  themeController.toggleTheme();
+                },
+              ),
             ),
           ),
-          
+          const SizedBox(height: 24),
+
+          const Text('Mon Compte', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey)),
+          Consumer<UserNotifier>(
+            builder: (context, userNotifier, child) {
+              if (userNotifier.isLoading) {
+                return const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                );
+              } else if (userNotifier.user == null) {
+                return Card(
+                  child: ListTile(
+                    title: const Text('Non connecté'),
+                    subtitle: const Text('Cliquez ici pour vous connecter.'),
+                    leading: const Icon(Icons.person_off_outlined, color: Colors.redAccent),
+                    onTap: () {
+                      Navigator.push(context, MaterialPageRoute(builder: (context) => const LoginUtilisateur()));
+                    },
+                  ),
+                );
+              } else {
+                final User userInfo = userNotifier.user!;
+                return Card(
+                  elevation: 4,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.person_outline),
+                        title: const Text('Nom'),
+                        subtitle: Text('${userInfo.prenomeleve ?? ""} ${userInfo.nomeleve ?? "Non renseigné"}'),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      ListTile(
+                        leading: const Icon(Icons.email_outlined),
+                        title: const Text('Email'),
+                        subtitle: Text(userInfo.emaileleve ?? 'Non renseigné'),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      ListTile(
+                        leading: const Icon(Icons.cake_outlined),
+                        title: const Text('Date de naissance'),
+                        subtitle: Text(userInfo.datenaissanceeleve ?? 'Non renseigné'),
+                      ),
+                    ],
+                  ),
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 24),
+
+          Consumer<UserNotifier>(
+            builder: (context, userNotifier, child) {
+              if (userNotifier.user != null) {
+                return Card(
+                  elevation: 4,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                  child: ListTile(
+                    leading: const Icon(Icons.download_for_offline_outlined, color: Colors.blueAccent),
+                    title: const Text('Télécharger mes données'),
+                    subtitle: const Text('Générer un PDF avec vos scores et leçons.'),
+                    trailing: _isGeneratingPdf ? const CircularProgressIndicator() : const Icon(Icons.chevron_right),
+                    onTap: _isGeneratingPdf ? null : _generateAndShowPdf,
+                  ),
+                );
+              } else {
+                return const SizedBox.shrink();
+              }
+            },
+          ),
+          const SizedBox(height: 32),
+
+          Consumer<UserNotifier>(
+            builder: (context, userNotifier, child) {
+              if (userNotifier.user != null) {
+                return Center(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.redAccent.withOpacity(0.1),
+                      foregroundColor: Colors.redAccent,
+                      padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                    ),
+                    onPressed: () {
+                      GestionToken.logout();
+                      userNotifier.clearUser();
+                       Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (context) => const MyHomePage(title: 'CDS 49')),
+                        (Route<dynamic> route) => false,
+                      );
+                    },
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Déconnexion', style: TextStyle(fontSize: 16)),
+                  ),
+                );
+              } else {
+                return const SizedBox.shrink();
+              }
+            },
+          ),
+          const SizedBox(height: 40),
+          Center(
+            child: Text(
+              _appVersion,
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+          ),
         ],
       ),
     );

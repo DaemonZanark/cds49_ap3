@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:mobil_cds49/services/gestion_token/token.dart';
 
 class BottomNavbar extends StatelessWidget {
   final int currentIndex;
