@@ -1,30 +1,43 @@
-
 import 'package:shared_preferences/shared_preferences.dart';
-//classe pour la gestion du token de l'utilisateur stocké dans les préférences partagées de l'appareil android
-class GestionToken
-{
+import 'package:mobil_cds49/services/api/gestion_categorie/categorie_api.dart'; // NOUVEAU : Import pour vider le cache des catégories
 
- //Permet de récupérer le token de l'utilisateur et de le sauver dans les préférences partagées
- static Future<void> saveToken(String token) async {
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.setString('auth_token', token);
+class GestionToken {
+  static const _authTokenKey = 'auth_token';
+  static const _userIdKey = 'user_id';
+
+  static Future<void> saveToken(String token) async {
+    final prefs = await SharedPreferences.getInstance();
+    print("Token reçu et sauvegardé: $token");
+    await prefs.setString(_authTokenKey, token);
   }
 
-//permet de savoir si l'utilisateur est connecté en vérifiant si le token existe 
+  static Future<void> saveUserId(int userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    print("ID utilisateur reçu et sauvegardé: $userId");
+    await prefs.setInt(_userIdKey, userId);
+  }
+
   static Future<bool> isLogged() async {
-  final prefs = await SharedPreferences.getInstance();
-  return prefs.getString('auth_token') != null; // Vérifie si le token existe
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_authTokenKey);
+    final userId = prefs.getInt(_userIdKey);
+    return token != null && token.isNotEmpty && userId != null; // On ne vérifie pas l'expiration ici
   }
 
-//Permet de ce déloger de l'utilisateur en supprimant le token
   static Future<void> logout() async {
-  final prefs = await SharedPreferences.getInstance();
-  await prefs.remove('auth_token'); 
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_authTokenKey);
+    await prefs.remove(_userIdKey);
+    await CategorieApi.clearCategoriesCache(); // NOUVEAU : Vide le cache des catégories à la déconnexion
   }
 
-//permet de récupérer le token de l'utilisateur
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('auth_token'); 
+    return prefs.getString(_authTokenKey);
+  }
+
+  static Future<int?> getUserIdFromToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_userIdKey);
   }
 }

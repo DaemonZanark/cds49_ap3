@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../services/api/gestion_user/user_api.dart';
 
-class SignupScreen extends StatefulWidget {
+class Signup extends StatefulWidget {
   final VoidCallback onSignupSuccess;
 
-  const SignupScreen({super.key, required this.onSignupSuccess});
+  const Signup({super.key, required this.onSignupSuccess});
 
   @override
-  State<SignupScreen> createState() => _SignupScreenState();
+  State<Signup> createState() => _SignupState();
 }
 
-class _SignupScreenState extends State<SignupScreen> {
+class _SignupState extends State<Signup> {
   final _formKey = GlobalKey<FormState>();
   final _nomController = TextEditingController();
   final _prenomController = TextEditingController();

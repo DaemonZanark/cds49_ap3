@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:mobil_cds49/main.dart';
+import 'package:mobil_cds49/models/score.dart';
 import 'package:mobil_cds49/services/api/gestion_score/score_api.dart';
-
-// Ecran affichant le score de l'utilisateur après un QCM
+import 'package:mobil_cds49/services/database_service.dart';
+import 'package:mobil_cds49/services/gestion_token/token.dart';
 
 class GestionScore extends StatefulWidget {
   final int nbQuestionsTotal;
   final int scoreRealise;
-  final int? categorieId; // Ajout de categorieId
+  final int? categorieId;
 
   const GestionScore({super.key, required this.nbQuestionsTotal, required this.scoreRealise, this.categorieId});
 
@@ -16,31 +17,79 @@ class GestionScore extends StatefulWidget {
 }
 
 class _GestionScoreState extends State<GestionScore> {
+  bool _isSending = false; // NOUVEAU : État pour savoir si l'envoi est en cours
 
-// Apelle l'API pour envoyer le score et navigue vers la page d'accueil
-void _envoyerScoreEtNaviguer() async {
-  final statusCode = await ScoreApi.envoyerScore(
-    widget.scoreRealise,
-    widget.nbQuestionsTotal,
-    widget.categorieId, // Passage de categorieId
-  );
+  void _envoyerScoreEtNaviguer() async {
+    if (_isSending) return; // Empêche les appuis multiples si déjà en cours
 
- // Vérifie si le widget est monté avant de naviguer 
-  if (!mounted) return;
+    setState(() {
+      _isSending = true; // Indique que l'envoi a commencé
+    });
 
-  if (statusCode == 200) {
-    // Change le body pour afficher la page d'accueil
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => MyHomePage(title: 'CDS 49'), 
-      ),
+    final userId = await GestionToken.getUserIdFromToken();
+    if (userId == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Erreur: Utilisateur non connecté pour enregistrer le score.")),
+        );
+      }
+      setState(() {
+        _isSending = false; // Réinitialise l'état en cas d'erreur préliminaire
+      });
+      return;
+    }
+
+    final newLocalScore = Score(
+      apiResultatId: null, 
+      score: widget.scoreRealise,
+      nbQuestions: widget.nbQuestionsTotal,
+      date: DateTime.now().toUtc(),
+      categorieId: widget.categorieId,
+      userId: userId,
     );
-  } else {
-    // Affiche un message d'erreur si l'envoi du score échoue
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text("Erreur lors de l'envoi du score")),
-    );
+
+    try {
+      final apiCall = ScoreApi.envoyerScore(
+        newLocalScore.score,
+        newLocalScore.nbQuestions,
+        newLocalScore.categorieId,
+      );
+      
+      final dbCall = DatabaseService.instance.insert(newLocalScore);
+
+      final statusCode = await apiCall;
+      
+      dbCall.catchError((error) {
+        print("Erreur de sauvegarde locale: $error");
+        // Ne pas retourner error ici, car apiCall est le principal wait
+      });
+
+      if (!mounted) return;
+
+      if (statusCode == 200) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (context) => const MyHomePage(title: 'CDS 49')),
+          (Route<dynamic> route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Erreur lors de l'envoi du score")),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Une erreur inattendue est survenue: $e")),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSending = false; // Réinitialise l'état d'envoi une fois terminé (succès ou échec)
+        });
+      }
+    }
   }
-}
 
   @override
   Widget build(BuildContext context) {
@@ -58,11 +107,11 @@ void _envoyerScoreEtNaviguer() async {
           ),
           const SizedBox(height: 24),
           ElevatedButton(
-            onPressed: () {
-              // Appelle la méthode pour envoyer le score et naviguer vers l'accueil
-              _envoyerScoreEtNaviguer() ;
-            },
-            child: const Text('Retour à l\'accueil'),
+            // Désactive le bouton si l'envoi est en cours
+            onPressed: _isSending ? null : _envoyerScoreEtNaviguer,
+            child: _isSending // Affiche un indicateur de chargement si l'envoi est en cours
+                ? const CircularProgressIndicator(color: Colors.white)
+                : const Text('Retour à l\'accueil'),
           ),
         ],
       ),

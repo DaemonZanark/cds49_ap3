@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'; // Ajout de cette import
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:provider/provider.dart';
 import 'package:mobil_cds49/screens/screen_contact/contact.dart';
-//import 'package:json_theme/json_theme.dart';
 import 'package:mobil_cds49/screens/screen_login/log_user.dart';
+import 'package:mobil_cds49/screens/screen_score/score.dart';
 import 'package:mobil_cds49/services/gestion_token/token.dart';
 import 'package:mobil_cds49/services/theme/generer_theme.dart';
 import 'package:mobil_cds49/services/theme/gestion_theme.dart';
@@ -13,83 +14,72 @@ import 'package:mobil_cds49/screens/screen_param/param_app.dart';
 import 'package:mobil_cds49/screens/screen_qcm/gestionqcm.dart';
 import 'package:mobil_cds49/widgets/app_bar.dart';
 import 'package:mobil_cds49/widgets/bottom_bar.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'dart:io'show Platform;
 import 'services/api/config.dart';
+import 'services/api/gestion_user/user_api.dart'; // NOUVEAU : Import pour UserNotifier
 
 
 void main() async {
-  // Lancement de l'application
-  WidgetsFlutterBinding.ensureInitialized();  
-  // Masquer la barre de statut (Enlève l'heure, la batterie, etc...) 
-  // Plein écran
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+  }
+  
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   await AppConfig.load();
-  // Chargement des thèmes avant de lancer l'application  
-  // await <Methode pour consulter le thème préféré de l'utilisateur>; 
-  // pour éviter les erreurs de thème non chargé
   List<ThemeData> listtheme = await loadDataBeforeRunningApp();
-  ThemeData lightTheme = listtheme[0];
-  ThemeData darkTheme = listtheme[1];   
-  runApp(MyApp(lightTheme: lightTheme, darkTheme: darkTheme));
+  runApp(MyApp(lightTheme: listtheme[0], darkTheme: listtheme[1]));
 }
 
-//chargement des thèmes
 Future<List<ThemeData>> loadDataBeforeRunningApp() async {
-  // Chargement des thèmes à partir des fichiers JSON
-  final lightThemeStr =await rootBundle.loadString('assets/theme/cds49_light.json');
+  final lightThemeStr = await rootBundle.loadString('assets/theme/cds49_light.json');
   final darkThemeStr = await rootBundle.loadString('assets/theme/cds49_night.json');
-  // Vérification que les fichiers JSON sont valides
   final lightThemeJson = jsonDecode(lightThemeStr);
   final darkThemeJson = jsonDecode(darkThemeStr);
-  // Utilisation de json_theme KO depuis la denière mise à jour Flutter 
-  /*final lightTheme = ThemeDecoder.decodeThemeData(lightThemeJson,validate: true)!;
-  final darkTheme = ThemeDecoder.decodeThemeData(darkThemeJson,validate: true)!;*/
-  
-  // Décodage des thèmes à partir des fichiers JSON en manuel
   final lightTheme = GenererTheme.buildThemeFromJson(lightThemeJson);
   final darkTheme = GenererTheme.buildThemeFromJson(darkThemeJson);
-
   return [lightTheme, darkTheme];
 }
 
 class MyApp extends StatelessWidget {
   final ThemeData lightTheme;
   final ThemeData darkTheme;
-  // Constructeur de la classe MyApp
   const MyApp({super.key, required this.lightTheme, required this.darkTheme});
 
-  
-  
   @override
-  // Méthode de construction de l'application
   Widget build(BuildContext context) {
-    // Utilisation de ValueListenableBuilder pour écouter les changements de thème
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: themeController,
-      // Construction de MaterialApp avec le thème approprié
-      builder: (context, themeMode, _) {
-        return MaterialApp(
-      title: 'CDS 49',     
-      debugShowMaterialGrid: false,
-      debugShowCheckedModeBanner: false,
-      // Application des thèmes clair et sombre
-      theme: lightTheme,
-      darkTheme: darkTheme,
-      // Application du thème en fonction du mode
-      themeMode: themeMode,
-      // Ajout des localisations pour DatePicker
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+    // NOUVEAU : Utilise MultiProvider pour fournir ScoreNotifier et UserNotifier
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => ScoreNotifier()),
+        ChangeNotifierProvider(create: (context) => UserNotifier()), // NOUVEAU : Fournit le UserNotifier
       ],
-      supportedLocales: const [
-        Locale('en', ''), // Anglais
-        Locale('fr', ''), // Français
-      ],
-      home: const MyHomePage(title: 'CDS 49'),          
-        );
-    },
-   );
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: themeController,
+        builder: (context, themeMode, _) {
+          return MaterialApp(
+            title: 'CDS 49',
+            debugShowCheckedModeBanner: false,
+            theme: lightTheme,
+            darkTheme: darkTheme,
+            themeMode: themeMode,
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: const [
+              Locale('en', ''),
+              Locale('fr', ''),
+            ],
+            home: const MyHomePage(title: 'CDS 49'),
+          );
+        },
+      ),
+    );
   }
 }
 
@@ -98,19 +88,19 @@ class MyHomePage extends StatefulWidget {
   final String title;
 
   @override
-  // Création de l'état pour la page d'accueil
   State<MyHomePage> createState() => _MyHomePageState();
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  // Index de la page actuelle pour la navigation
-  int currentPageIndex = 0;    
+  int currentPageIndex = 0;
   Widget? currentBody;
 
   @override
   void initState() {
     super.initState();
     currentBody = Accueil(onNavigate: afficherNouvellePage);
+    // NOUVEAU : Charge les informations utilisateur au démarrage de l'application
+    Provider.of<UserNotifier>(context, listen: false).loadUser();
   }
 
   void afficherNouvellePage(Widget nouvellePage) {
@@ -118,19 +108,18 @@ class _MyHomePageState extends State<MyHomePage> {
       currentBody = nouvellePage;
     });
   }
-  // Méthode pour empecher d'aller vers la page QCM si l'utilisateur n'est pas connecté
-   Future<void> _onDestinationSelected(int index) async {
-    if (index == 1) {
+
+  Future<void> _onDestinationSelected(int index) async {
+    if (index == 1 || index == 2) {
       final autorise = await GestionToken.isLogged();
       if (!autorise && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Veuillez vous connecter pour accéder au QCM')),
+          const SnackBar(content: Text('Veuillez vous connecter pour accéder à cette page')),
         );
         return;
       }
     }
 
-  // Mise à jour du corps de la page
     setState(() {
       currentPageIndex = index;
       switch (index) {
@@ -141,13 +130,14 @@ class _MyHomePageState extends State<MyHomePage> {
           currentBody = CodeQCM(onNavigate: afficherNouvellePage);
           break;
         case 2:
-          // Renvoyer vers la page Contact
-          currentBody = Contact(onNavigate: afficherNouvellePage);
+          currentBody = Score(onNavigate: afficherNouvellePage);
           break;
         case 3:
+          currentBody = Contact(onNavigate: afficherNouvellePage);
+          break;
+        case 4:
           currentBody = const ParamApp();
           break;
-
         default:
           currentBody = const Center(child: Text('Page introuvable'));
       }
@@ -156,30 +146,27 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    // Construction de la page d'accueil avec une AppBar, un Body et une barre de navbar
     return Scaffold(
-      // Appel de l'AppBar personnalisée
       appBar: AppBarPrincipal(
         actions: <Widget>[
           FutureBuilder<bool>(
             future: GestionToken.isLogged(),
             builder: (context, snapshot) {
-              // Empêche un affichage temporaire
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return Container(); 
+                return Container();
               }
-              // Affiche le bouton de déconnexion si l'utilisateur est connecté
               if (snapshot.data == true) {
                 return IconButton(
                   icon: const Icon(Icons.logout),
                   onPressed: () {
                     GestionToken.logout();
+                    // NOUVEAU : Vide les infos utilisateur après déconnexion
+                    Provider.of<UserNotifier>(context, listen: false).clearUser(); 
+                    _onDestinationSelected(0); 
                     setState(() {});
-                    currentBody = Accueil(onNavigate: afficherNouvellePage);
                   },
-                ); 
+                );
               }
-              // Affiche le bouton de connexion si l'utilisateur n'est pas connecté
               return IconButton(
                 icon: const Icon(Icons.perm_identity),
                 onPressed: () {
@@ -193,15 +180,13 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
         ],
       ),
-      // Affichage du corps de la page
-      body:  SafeArea(
-                child: currentBody ?? const Center(child: Text('Page introuvable')),
-              ),
-      // Appel de la barre de navigation en bas personnalisée
+      body: SafeArea(
+        child: currentBody ?? const Center(child: Text('Page introuvable')),
+      ),
       bottomNavigationBar: BottomNavbar(
         currentIndex: currentPageIndex,
         onDestinationSelected: _onDestinationSelected,
-      ),       
+      ),
     );
   }
 }

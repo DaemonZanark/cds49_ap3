@@ -1,10 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:mobil_cds49/main.dart';
 import 'package:mobil_cds49/services/api/gestion_user/user_api.dart';
-import '../signup/signup_screen.dart';
+import 'package:mobil_cds49/services/gestion_token/token.dart';
+import '../screen_signup/signup.dart';
+import '../../models/user.dart';
 
-// Ecran de connexion pour les utilisateurs
 class LoginUtilisateur extends StatefulWidget {
   const LoginUtilisateur({super.key});
   @override
@@ -16,31 +16,37 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
   final TextEditingController passwordController = TextEditingController();
   bool isPasswordVisible = false;
 
-  // Méthode pour gérer la connexion de l'utilisateur
   void _login() async {
     String email = emailController.text;
     String password = passwordController.text;
 
     if (email.isNotEmpty && password.isNotEmpty) {
       final result = await UserApi().loginUser(email, password);
-      final infoUser = await UserApi.infoUser();
-
-      // Vérifie que le widget est toujours actif avant d'utiliser context (Bonne pratique pour éviter les erreurs de contexte)
+      
       if (!mounted) return;
 
       if (result != null && result['user'] != null) {
+        // Conversion des données utilisateur en objet User depuis la réponse de login
+        final User userFromLogin = User.fromJson(result['user']);
+        await GestionToken.saveUserId(userFromLogin.ideleve);
+
+        // NOUVEAU : Récupération des informations complètes de l'utilisateur après connexion
+        final User? fullUser = await UserApi.infoUser();
+        
+        // Détermine le nom à afficher, en utilisant le nom complet si disponible, sinon celui de la connexion, sinon une valeur par défaut
+        final String userName = fullUser?.nomeleve ?? userFromLogin.nomeleve ?? 'Cher utilisateur'; 
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Connexion réussie ! Bienvenue ${infoUser?.nomeleve}',
+              'Connexion réussie ! Bienvenue $userName',
             ),
-          ), // Affiche un message de succès
-        );
+          ),
+        ); 
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => MyHomePage(title: 'CDS 49')),
-        ); // Réouvre la page d'accueil pour forcer la mise à jour de l'état
+        );
       } else {
         ScaffoldMessenger.of(
           context,
@@ -57,9 +63,8 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SignupScreen(
+        builder: (context) => Signup(
           onSignupSuccess: () {
-            // Revenir à l'écran de connexion après une inscription réussie
             Navigator.pop(context); 
           },
         ),
@@ -76,7 +81,6 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Champ de saisie pour l'email
             TextField(
               controller: emailController,
               decoration: InputDecoration(
@@ -87,7 +91,6 @@ class _LoginUtilisateurState extends State<LoginUtilisateur> {
               keyboardType: TextInputType.emailAddress,
             ),
             SizedBox(height: 20),
-            // Champ de saisie pour le mot de passe + icone pour afficher/masquer le mot de passe
             TextField(
               controller: passwordController,
               obscureText: !isPasswordVisible,

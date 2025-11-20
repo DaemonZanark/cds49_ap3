@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mobil_cds49/models/questionavecreponse.dart';
 import 'package:mobil_cds49/models/reponse.dart';
 import 'package:mobil_cds49/services/api/config.dart';
+import 'package:cached_network_image/cached_network_image.dart'; // NOUVEAU : Import pour la mise en cache des images
 
 // Affiche une question avec ses réponses
 
@@ -64,12 +65,13 @@ class _QuestionWidgetState extends State<QuestionWidget> {
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          Image.network(
-            '${AppConfig.apiBaseUrl}/public/images/${question.image}',
+          // NOUVEAU : Utilisation de CachedNetworkImage pour la mise en cache et le placeholder
+          CachedNetworkImage(
+            imageUrl: '${AppConfig.apiBaseUrl}/public/images/${question.image}',
             height: 150,
-            errorBuilder: (context, error, stackTrace) {
-              return const Text("Image non disponible");
-            },
+            fit: BoxFit.contain, // Ajuste l'image pour qu'elle tienne dans l'espace alloué
+            placeholder: (context, url) => const Center(child: CircularProgressIndicator()), // Affiche un indicateur de chargement
+            errorWidget: (context, url, error) => const Text("Image non disponible"), // Gère les erreurs de chargement
           ),
           const SizedBox(height: 24),
           Expanded(

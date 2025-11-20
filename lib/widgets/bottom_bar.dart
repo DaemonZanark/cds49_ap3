@@ -43,6 +43,11 @@ class BottomNavbar extends StatelessWidget {
           label: 'QCM',
         ),
         NavigationDestination(
+          selectedIcon: Icon(Icons.score),
+          icon: Icon(Icons.score_outlined),
+          label: 'Score',
+        ),
+        NavigationDestination(
           selectedIcon: Icon(Icons.contact_mail),
           icon: Icon(Icons.contact_mail),
           label: 'Nous Contacter',
