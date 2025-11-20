@@ -10,17 +10,10 @@ class BottomNavbar extends StatelessWidget {
     required this.currentIndex,
     required this.onDestinationSelected,
   });
-  // Empeche l'utilisateur de naviguer vers le QCM s'il n'est pas connecté
-  Future<void> _verifQCM(BuildContext context, int index) async {
-    if (index == 1) {
-      final autorise = await GestionToken.isLogged();
-      if (!autorise && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Veuillez vous connecter pour accéder au QCM')),
-        );
-        return;
-      }
-    }
+
+  // Cette vérification est maintenant gérée dans main.dart, on peut simplifier ici.
+  // La fonction est conservée pour la compatibilité mais appelle directement onDestinationSelected.
+  Future<void> _handleNavigation(BuildContext context, int index) async {
     onDestinationSelected(index);
   }
 
@@ -29,28 +22,29 @@ class BottomNavbar extends StatelessWidget {
     // Construction de la barre de navigation 
     return NavigationBar(
       selectedIndex: currentIndex,
-      onDestinationSelected: (index) => _verifQCM(context, index),
+      onDestinationSelected: (index) => _handleNavigation(context, index),
       labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
       destinations: const [
         NavigationDestination(
           selectedIcon: Icon(Icons.home),
           icon: Icon(Icons.home_outlined),
-          label: 'Acceuil',
+          label: 'Accueil',
         ),
         NavigationDestination(
           selectedIcon: Icon(Icons.question_mark),
           icon: Icon(Icons.question_mark_outlined),
           label: 'QCM',
         ),
+        // CORRIGÉ : Utilisation de l'icône leaderboard pour les scores
         NavigationDestination(
-          selectedIcon: Icon(Icons.score),
-          icon: Icon(Icons.score_outlined),
-          label: 'Score',
+          selectedIcon: Icon(Icons.leaderboard),
+          icon: Icon(Icons.leaderboard_outlined),
+          label: 'Scores',
         ),
         NavigationDestination(
           selectedIcon: Icon(Icons.contact_mail),
-          icon: Icon(Icons.contact_mail),
-          label: 'Nous Contacter',
+          icon: Icon(Icons.contact_mail_outlined),
+          label: 'Contact',
         ),
         NavigationDestination(
           selectedIcon: Icon(Icons.settings),

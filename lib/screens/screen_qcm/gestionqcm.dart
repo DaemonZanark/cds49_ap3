@@ -98,176 +98,171 @@ class _CodeQCMState extends State<CodeQCM> {
       width: double.infinity,
       height: double.infinity,
       child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'Chevrollier Driving School',
-              style: TextStyle(
-                fontSize: 22,
-              ),
-            ),
-            SizedBox(height: 24),
-
-            Card(
-              margin: const EdgeInsets.all(16),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    const Text(
-                        'Nombre de questions', style: TextStyle(fontSize: 18)),
-                    DropdownButton<int>(
-                      value: selectedNumber,
-                      items: _availableQuestionCounts.map((value) {
-                        return DropdownMenuItem<int>(
-                          value: value,
-                          child: Text('$value'),
-                        );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          selectedNumber = value!;
-                        });
-                      },
-                      isExpanded: true,
-                    ),
-                  ],
+        // NOUVEAU : Enveloppe le Column dans un SingleChildScrollView pour éviter l'overflow
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Chevrollier Driving School',
+                style: TextStyle(
+                  fontSize: 22,
                 ),
               ),
-            ),
+              SizedBox(height: 24),
 
-
-            // Dans la méthode build() de _CodeQCMState
-            Card(
-              margin: const EdgeInsets.all(16),
-              child: Opacity(
-                opacity: randomQuestion ? 0.5 : 1.0,
-                // Grisé si le mode aléatoire est actif
+              Card(
+                margin: const EdgeInsets.all(16),
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     children: [
-                      const Text('Catégorie de questions',
-                          style: TextStyle(fontSize: 18)),
-                      FutureBuilder<List<Categorie>>(
-                        future: futureCategories,
-                        builder: (context, snapshot) {
-                          if (snapshot.connectionState == ConnectionState
-                              .waiting) {
-                            return Center(child: CircularProgressIndicator());
-                          }
-                          if (snapshot.hasError) {
-                            return Center(
-                                child: Text("Erreur: ${snapshot.error}"));
-                          }
-                          if (snapshot.hasData && snapshot.data!.isNotEmpty) {
-                            _allCategories = snapshot.data!;
-                            if (selectedCategorieId == null) {
-                              selectedCategorieId = _allCategories.first.id;
-                              // On met à jour les nombres de questions la première fois
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (!randomQuestion) {
-                                  _updateAvailableQuestionCounts(
-                                      _allCategories.first.id);
-                                }
-                              });
-                            }
-
-                            return DropdownButton<int>(
-                              value: selectedCategorieId,
-                              items: _allCategories.map((Categorie categorie) {
-                                return DropdownMenuItem<int>(
-                                  value: categorie.id,
-                                  child: Text(categorie.libelle),
-                                );
-                              }).toList(),
-                              // Si 'randomQuestion' est true, onChanged est null, ce qui désactive le dropdown
-                              onChanged: randomQuestion ? null : (
-                                  int? newValue) {
-                                if (newValue != null) {
-                                  setState(() {
-                                    selectedCategorieId = newValue;
-                                  });
-                                  // On met à jour les options de nombre de questions
-                                  _updateAvailableQuestionCounts(newValue);
-                                }
-                              },
-                              isExpanded: true,
-                            );
-                          }
-                          return const Center(
-                              child: Text('Aucune catégorie trouvée.'));
+                      const Text(
+                          'Nombre de questions', style: TextStyle(fontSize: 18)),
+                      DropdownButton<int>(
+                        value: selectedNumber,
+                        items: _availableQuestionCounts.map((value) {
+                          return DropdownMenuItem<int>(
+                            value: value,
+                            child: Text('$value'),
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            selectedNumber = value!;
+                          });
                         },
+                        isExpanded: true,
                       ),
                     ],
                   ),
                 ),
               ),
-            ),
 
 
-            // Gestion de la catégorie de questions
-            SizedBox(height: 64),
-            InkWell(
-              onTap: categorieRandom,
-              borderRadius: BorderRadius.circular(12),
-              child: AnimatedContainer(
-                duration: Duration(milliseconds: 200),
-                curve: Curves.easeInOut,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: randomQuestion ? Border.all(color: Theme
-                      .of(context)
-                      .primaryColor, width: 2) : null,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.1),
-                      blurRadius: randomQuestion ? 8 : 2,
-                      offset: Offset(0, randomQuestion ? 4 : 1),
+              Card(
+                margin: const EdgeInsets.all(16),
+                child: Opacity(
+                  opacity: randomQuestion ? 0.5 : 1.0,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      children: [
+                        const Text('Catégorie de questions',
+                            style: TextStyle(fontSize: 18)),
+                        FutureBuilder<List<Categorie>>(
+                          future: futureCategories,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState == ConnectionState
+                                .waiting) {
+                              return Center(child: CircularProgressIndicator());
+                            }
+                            if (snapshot.hasError) {
+                              return Center(
+                                  child: Text("Erreur: ${snapshot.error}"));
+                            }
+                            if (snapshot.hasData && snapshot.data!.isNotEmpty) {
+                              _allCategories = snapshot.data!;
+                              if (selectedCategorieId == null) {
+                                selectedCategorieId = _allCategories.first.id;
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (!randomQuestion) {
+                                    _updateAvailableQuestionCounts(
+                                        _allCategories.first.id);
+                                  }
+                                });
+                              }
+
+                              return DropdownButton<int>(
+                                value: selectedCategorieId,
+                                items: _allCategories.map((Categorie categorie) {
+                                  return DropdownMenuItem<int>(
+                                    value: categorie.id,
+                                    child: Text(categorie.libelle),
+                                  );
+                                }).toList(),
+                                onChanged: randomQuestion ? null : (
+                                    int? newValue) {
+                                  if (newValue != null) {
+                                    setState(() {
+                                      selectedCategorieId = newValue;
+                                    });
+                                    _updateAvailableQuestionCounts(newValue);
+                                  }
+                                },
+                                isExpanded: true,
+                              );
+                            }
+                            return const Center(
+                                child: Text('Aucune catégorie trouvée.'));
+                          },
+                        ),
+                      ],
                     ),
-                  ],
-                  color: Theme
-                      .of(context)
-                      .cardColor,
-                ),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(vertical: 32, horizontal: 40),
-                  child: Column(
-                    children: [
-                      Icon(FontAwesomeIcons.shuffle, size: 40),
-                      Text('Questions aléatoire', style: TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.bold)),
-                    ],
                   ),
                 ),
               ),
-            ),
 
-            //Espace entre les éléments
-            SizedBox(height: 24),
-            // Bouton pour valider la sélection et naviguer vers l'écran de QCM
-            ElevatedButton(
-              onPressed: () {
-                if (!randomQuestion && selectedCategorieId == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text(
-                          'Veuillez sélectionner une catégorie.'))
-                  );
-                  return; // On arrête l'exécution
-                }
-                widget.onNavigate?.call(
-                  AffichageQCM(
-                    key: UniqueKey(),
-                    nbQuestions: selectedNumber,
-                    categorieId: randomQuestion ? null : selectedCategorieId!,
-                    onNavigate: widget.onNavigate,
+
+              SizedBox(height: 64),
+              InkWell(
+                onTap: categorieRandom,
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedContainer(
+                  duration: Duration(milliseconds: 200),
+                  curve: Curves.easeInOut,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: randomQuestion ? Border.all(color: Theme
+                        .of(context)
+                        .primaryColor, width: 2) : null,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: randomQuestion ? 8 : 2,
+                        offset: Offset(0, randomQuestion ? 4 : 1),
+                      ),
+                    ],
+                    color: Theme
+                        .of(context)
+                        .cardColor,
                   ),
-                );
-              },
-              child: const Text('Valider'),
-            ),
-          ],
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32, horizontal: 40),
+                    child: Column(
+                      children: [
+                        Icon(FontAwesomeIcons.shuffle, size: 40),
+                        Text('Questions aléatoire', style: TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () {
+                  if (!randomQuestion && selectedCategorieId == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text(
+                            'Veuillez sélectionner une catégorie.'))
+                    );
+                    return;
+                  }
+                  widget.onNavigate?.call(
+                    AffichageQCM(
+                      key: UniqueKey(),
+                      nbQuestions: selectedNumber,
+                      categorieId: randomQuestion ? null : selectedCategorieId!,
+                      onNavigate: widget.onNavigate,
+                    ),
+                  );
+                },
+                child: const Text('Valider'),
+              ),
+            ],
+          ),
         ),
       ),
     );
