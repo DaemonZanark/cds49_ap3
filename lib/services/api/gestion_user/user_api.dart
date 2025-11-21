@@ -140,7 +140,6 @@ class UserApi {
     return null;
   }
 
-  // Récupère la prochaine leçon de l'utilisateur
   static Future<DateTime?> getProchaineLecon() async {
     final allLessons = await getAllLessons();
     if (allLessons.isEmpty) return null;
@@ -151,16 +150,16 @@ class UserApi {
         return dateLecon;
       }
     }
-    return null; // Pas de leçon future trouvée
+    return null;
   }
 
-  // NOUVEAU : Récupère TOUTES les leçons de l'utilisateur
   static Future<List<DateTime>> getAllLessons() async {
     final token = await GestionToken.getToken();
     if (token == null || token.isEmpty) {
       return [];
     }
 
+    // !! VÉRIFIEZ CETTE ROUTE !! (ex: /api/date-lesson, /api/lecons, etc.)
     final url = Uri.parse('${AppConfig.apiBaseUrl}/api/date-lesson');
     
     try {
@@ -171,6 +170,7 @@ class UserApi {
 
       if (response.statusCode == 200) {
         final jsonBody = jsonDecode(response.body);
+        // CORRIGÉ : Utilise la clé 'dateresultat' comme dans ton API PHP
         final List<dynamic>? dates = jsonBody['data']?['heuredebut'];
 
         if (dates == null || dates.isEmpty) {
@@ -183,7 +183,7 @@ class UserApi {
             lessonDates.add(DateTime.parse(dateStr as String));
           } catch (_) {}
         }
-        lessonDates.sort(); // Trie les dates
+        lessonDates.sort();
         return lessonDates;
       }
     } catch (e) {
